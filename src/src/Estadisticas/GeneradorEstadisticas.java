@@ -11,6 +11,8 @@ import Torneo.Torneo;
 
 import java.util.*;
 
+import Evento.Tarjeta;
+
 public class GeneradorEstadisticas {
 
     public Map<Club, Integer> obtenerTablaPosiciones(Torneo torneo) {
@@ -113,6 +115,34 @@ public class GeneradorEstadisticas {
         return new ArrayList<>(
                 obtenerGolesPorJugador(torneo).keySet()
         );
+    }
+
+    public Map<Jugador, Integer> obtenerTarjetasPorJugador(
+            Torneo torneo) {
+
+        Map<Jugador, Integer> tarjetas = new HashMap<>();
+
+        for (Partido partido : torneo.obtenerPartidos()) {
+
+            if (partido.getEstado() != EstadoPartido.FINALIZADO) {
+                continue;
+            }
+
+            for (Evento evento : partido.getEventos()) {
+
+                if (evento instanceof Tarjeta) {
+
+                    Jugador jugador = evento.getJugador();
+
+                    tarjetas.put(
+                            jugador,
+                            tarjetas.getOrDefault(jugador, 0) + 1
+                    );
+                }
+            }
+        }
+
+        return tarjetas;
     }
 }
 

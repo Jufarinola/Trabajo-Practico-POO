@@ -13,6 +13,10 @@ public class Cambio extends Evento {
         this.jugadorEntra = jugadorEntra;
     }
 
+    public Jugador getJugadorEntra() {
+        return jugadorEntra;
+    }
+
     public void realizarCambio() {
         System.out.println(
                 "Sale: " + getJugador().getNombre()

@@ -23,4 +23,12 @@ public abstract class Persona {
         return nombre;
     }
     public String getApellido(){return apellido;}
+    public String getDni() {
+        return dni;
+    }
+
+    @Override
+    public String toString() {
+        return nombre + " " + apellido;
+    }
 }

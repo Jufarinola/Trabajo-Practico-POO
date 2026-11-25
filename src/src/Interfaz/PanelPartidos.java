@@ -1,23 +1,32 @@
-
 package Interfaz;
+
+import Torneo.Torneo;
+import Partido.Partido;
+import Partido.EstadoPartido;
+import Evento.Evento;
+import Evento.Gol;
 
 import javax.swing.*;
 import java.awt.*;
-import java.io.*;
 
 public class PanelPartidos extends JPanel {
 
     private JPanel listaPartidos;
+    private Torneo torneo;
 
-    public PanelPartidos() {
+    public PanelPartidos(Torneo torneo) {
+
+        this.torneo = torneo;
 
         setLayout(new BorderLayout());
         setBackground(new Color(10, 33, 60));
 
-        // Título principal
+        // Titulo principal
         JLabel titulo = new JLabel("Partidos recientes");
+
         titulo.setFont(new Font("Arial", Font.BOLD, 22));
         titulo.setForeground(Color.WHITE);
+
         titulo.setBorder(
                 BorderFactory.createEmptyBorder(15, 15, 15, 15)
         );
@@ -26,88 +35,52 @@ public class PanelPartidos extends JPanel {
 
         // Contenedor de las tarjetas
         listaPartidos = new JPanel();
+
         listaPartidos.setLayout(
                 new BoxLayout(listaPartidos, BoxLayout.Y_AXIS)
         );
+
         listaPartidos.setBackground(new Color(10, 33, 60));
 
         // Barra de desplazamiento
         JScrollPane scroll = new JScrollPane(listaPartidos);
+
         scroll.setBorder(null);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
 
         add(scroll, BorderLayout.CENTER);
 
-        // Leer los partidos del archivo TXT
-        leerResultados();
+        actualizar();
     }
 
-    // LEER RESULTADOS DEL ARCHIVO
-    private void leerResultados() {
+    // ACTUALIZAR LOS PARTIDOS
+    public void actualizar() {
 
-        try (BufferedReader lector = new BufferedReader(
-                new FileReader("resultados.txt"))) {
+        listaPartidos.removeAll();
 
-            String linea;
+        for (Partido partido : torneo.obtenerPartidos()) {
 
-            // Saltamos los encabezados
-            lector.readLine();
+            // Mostrar solamente partidos finalizados
+            if (partido.getEstado() != EstadoPartido.FINALIZADO) {
+                continue;
+            }
 
-            while ((linea = lector.readLine()) != null) {
+            StringBuilder goleadoresLocal = new StringBuilder();
+            StringBuilder goleadoresVisitante = new StringBuilder();
 
-                if (linea.trim().isEmpty()) {
-                    continue;
-                }
+            // Recorrer los eventos del partido
+            for (Evento evento : partido.getEventos()) {
 
-                String[] datos = linea.split(";", -1);
+                if (evento instanceof Gol) {
 
-                if (datos.length != 7) {
-                    continue;
-                }
+                    Gol gol = (Gol) evento;
 
-                // Datos principales
-                String local = datos[1].trim();
-                String visitante = datos[2].trim();
-                String fecha = datos[3].trim();
+                    String descripcion =
+                            gol.getJugador().getNombre()
+                                    + " " + gol.getMinuto() + "'";
 
-                int golesLocal = Integer.parseInt(datos[4].trim());
-                int golesVisitante = Integer.parseInt(datos[5].trim());
-
-                StringBuilder goleadoresLocal = new StringBuilder();
-                StringBuilder goleadoresVisitante = new StringBuilder();
-
-                // Leer eventos
-                String[] eventos = datos[6].split("\\|");
-
-                for (String evento : eventos) {
-
-                    String[] partes = evento.split(":");
-
-                    if (partes.length < 3) {
-                        continue;
-                    }
-
-                    String tipo = partes[0].trim();
-
-                    if (!tipo.equalsIgnoreCase("Gol")) {
-                        continue;
-                    }
-
-                    String jugador = partes[1].trim();
-                    String club = "";
-                    String minuto;
-
-                    if (partes.length == 4) {
-                        club = partes[2].trim();
-                        minuto = partes[3].trim();
-                    } else {
-                        minuto = partes[2].trim();
-                    }
-
-                    String descripcion = jugador + " " + minuto + "'";
-
-                    // Asociar gol con el equipo
-                    if (club.equalsIgnoreCase(local)) {
+                    // Gol del equipo local
+                    if (gol.getClub() == partido.getClubLocal()) {
 
                         if (goleadoresLocal.length() > 0) {
                             goleadoresLocal.append(", ");
@@ -115,7 +88,8 @@ public class PanelPartidos extends JPanel {
 
                         goleadoresLocal.append(descripcion);
 
-                    } else if (club.equalsIgnoreCase(visitante)) {
+                        // Gol del equipo visitante
+                    } else {
 
                         if (goleadoresVisitante.length() > 0) {
                             goleadoresVisitante.append(", ");
@@ -124,27 +98,34 @@ public class PanelPartidos extends JPanel {
                         goleadoresVisitante.append(descripcion);
                     }
                 }
-
-                // Crear la tarjeta
-                agregarPartido(
-                        local,
-                        visitante,
-                        golesLocal,
-                        golesVisitante,
-                        fecha,
-                        goleadoresLocal.toString(),
-                        goleadoresVisitante.toString(),
-                        "Estadio no registrado"
-                );
             }
 
-        } catch (IOException | NumberFormatException e) {
+            String estadio;
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Error al leer resultados: " + e.getMessage()
+            if (partido.getEstadio() == null) {
+
+                estadio = "Estadio no registrado";
+
+            } else {
+
+                estadio = partido.getEstadio().getNombre();
+            }
+
+            // Crear la tarjeta del partido
+            agregarPartido(
+                    partido.getClubLocal().getNombre(),
+                    partido.getClubVisitante().getNombre(),
+                    partido.getGolesLocal(),
+                    partido.getGolesVisitante(),
+                    partido.getFechaHora().toString(),
+                    goleadoresLocal.toString(),
+                    goleadoresVisitante.toString(),
+                    estadio
             );
         }
+
+        listaPartidos.revalidate();
+        listaPartidos.repaint();
     }
 
     // CREAR TARJETA DE PARTIDO
@@ -184,6 +165,7 @@ public class PanelPartidos extends JPanel {
 
         // Zona central
         JPanel centro = new JPanel(new GridLayout(1, 3, 10, 0));
+
         centro.setOpaque(false);
 
         // Equipo local
@@ -215,7 +197,7 @@ public class PanelPartidos extends JPanel {
 
         tarjeta.add(centro, BorderLayout.CENTER);
 
-        // Información inferior
+        // Informacion inferior
         JPanel informacion = new JPanel(
                 new GridLayout(3, 1, 0, 5)
         );

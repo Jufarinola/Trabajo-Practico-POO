@@ -32,4 +32,13 @@ public class Estadio {
                 "Pendiente de implementar la consulta de disponibilidad"
         );
     }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    @Override
+    public String toString() {
+        return nombre;
+    }
 }

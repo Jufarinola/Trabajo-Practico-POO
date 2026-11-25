@@ -1,82 +1,89 @@
 package Interfaz;
 
+import Torneo.Torneo;
+import Club.Club;
+import Persona.Jugador;
+import Estadisticas.GeneradorEstadisticas;
+
 import javax.swing.*;
-import java.awt.*;
-import java.io.*;
-import java.util.ArrayList;
+import javax.swing.table.DefaultTableModel;
+import java.awt.BorderLayout;
+import java.util.List;
+import java.util.Map;
 
 public class PanelJugadores extends JPanel {
 
-    public PanelJugadores(){
+    private Torneo torneo;
+    private List<Jugador> jugadores;
+
+    private DefaultTableModel modelo;
+
+    public PanelJugadores(
+            Torneo torneo,
+            List<Jugador> jugadores) {
+
+        this.torneo = torneo;
+        this.jugadores = jugadores;
 
         setLayout(new BorderLayout());
-        setBackground(new Color(10, 33, 60));
 
-        //Columna der la tabla
-        String[] columnas = {"Nombre","Club", "Goles", "Numero", "Tarjetas"};
+        String[] columnas = {
+                "Nombre", "Club", "Goles",
+                "Numero", "Tarjetas"
+        };
 
-        //Leer los datos del archivo
-        Object[][] datos = leerEstadisticas();
+        modelo = new DefaultTableModel(columnas, 0) {
 
-        // Creamos la tabla
-        JTable tablaJugadores = new JTable(datos,columnas);
-
-        tablaJugadores.setFont(new Font("Arial", Font.PLAIN, 14));
-        tablaJugadores.setRowHeight(30);
-        tablaJugadores.setBackground(new Color(3, 0, 53));
-        tablaJugadores.setForeground(Color.WHITE);
-        tablaJugadores.setGridColor(Color.GRAY);
-
-        // Color de encabezados
-        tablaJugadores.getTableHeader().setBackground(new Color(0, 120, 215));
-        tablaJugadores.getTableHeader().setForeground(Color.WHITE);
-
-        // Agregar barra de desplazamiento
-        JScrollPane scroll = new JScrollPane(tablaJugadores);
-
-        // Agregar tabla directamente a este panel
-        add(scroll, BorderLayout.CENTER);
-    }
-
-    private Object[][] leerEstadisticas() {
-
-        ArrayList<Object[]> jugadores = new ArrayList<>();
-
-        try (BufferedReader lector = new BufferedReader(
-                new FileReader("jugadores.txt"))) {
-
-            String linea;
-
-            // Saltamos la primera línea (encabezados)
-            lector.readLine();
-
-            while ((linea = lector.readLine()) != null) {
-
-                String[] datos = linea.split(";");
-
-                if (datos.length == 5) {
-
-                    String nombre = datos[0].trim();
-                    String club = datos[1].trim();
-                    Integer goles = Integer.parseInt(datos[2].trim());
-                    String numero = datos[3].trim();
-                    Integer tarjetas = Integer.parseInt(datos[4].trim());
-
-                    jugadores.add(new Object[]{
-                            nombre, club, goles, numero, tarjetas
-                    });
-                }
+            @Override
+            public boolean isCellEditable(
+                    int fila, int columna) {
+                return false;
             }
+        };
 
-        } catch (IOException | NumberFormatException e) {
+        JTable tabla = new JTable(modelo);
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Error al leer jugadores: " + e.getMessage()
-            );
-        }
+        tabla.setRowHeight(30);
 
-        return jugadores.toArray(new Object[0][]);
+        add(
+                new JScrollPane(tabla),
+                BorderLayout.CENTER
+        );
+
+        actualizar();
     }
 
+    public void actualizar() {
+
+        modelo.setRowCount(0);
+
+        GeneradorEstadisticas generador =
+                new GeneradorEstadisticas();
+
+        Map<Jugador, Integer> goles =
+                generador.obtenerGolesPorJugador(torneo);
+
+        Map<Jugador, Integer> tarjetas =
+                generador.obtenerTarjetasPorJugador(torneo);
+
+        for (Jugador jugador : jugadores) {
+
+            Club club = jugador.ObtenerClubActual();
+
+            modelo.addRow(new Object[] {
+
+                    jugador.toString(),
+
+                    club == null
+                            ? "Sin club"
+                            : club.getNombre(),
+
+                    goles.getOrDefault(jugador, 0),
+
+                    jugador.getNumeroCamiseta(),
+
+                    tarjetas.getOrDefault(jugador, 0)
+            });
+        }
+    }
 }

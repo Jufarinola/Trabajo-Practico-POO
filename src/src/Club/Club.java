@@ -46,4 +46,11 @@ public class Club {
     public List<Entrenador> obtenerCuerpoTecnico() {
         return new ArrayList<>(entrenador);
     }
+
+    @Override
+    public String toString() {
+        return nombre;
+    }
+
 }
+

@@ -8,6 +8,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import java.time.LocalDateTime;
+import java.util.Collections;
+
 public class Torneo {
 
     private String nombre;
@@ -135,6 +138,20 @@ public class Torneo {
             );
         }
 
+        if (partido.getEstadio() == null) {
+            throw new IllegalArgumentException(
+                    "Debe asignar un estadio"
+            );
+        }
+
+        if (existeSuperposicion(
+                partido, partido.getFechaHora())) {
+
+            throw new IllegalArgumentException(
+                    "Existe una superposicion de partidos"
+            );
+        }
+
         partidos.add(partido);
     }
 
@@ -195,5 +212,92 @@ public class Torneo {
 
     public EstadoTorneo getEstado() {
         return estado;
+    }
+
+    public boolean existeSuperposicion(
+            Partido candidato,
+            LocalDateTime fecha) {
+
+        LocalDateTime fin = fecha.plusHours(2);
+
+        for (Partido otro : partidos) {
+
+            if (otro == candidato) {
+                continue;
+            }
+
+            if (otro.getEstado() == EstadoPartido.SUSPENDIDO) {
+                continue;
+            }
+
+            LocalDateTime inicioOtro = otro.getFechaHora();
+
+            LocalDateTime finOtro =
+                    inicioOtro.plusHours(2);
+
+            boolean mismoHorario =
+                    fecha.isBefore(finOtro)
+                            && inicioOtro.isBefore(fin);
+
+            if (!mismoHorario) {
+                continue;
+            }
+
+            boolean mismoClub =
+                    candidato.getClubLocal() == otro.getClubLocal()
+                            || candidato.getClubLocal() == otro.getClubVisitante()
+                            || candidato.getClubVisitante() == otro.getClubLocal()
+                            || candidato.getClubVisitante() == otro.getClubVisitante();
+
+            boolean mismoEstadio =
+                    candidato.getEstadio() != null
+                            && candidato.getEstadio() == otro.getEstadio();
+
+            boolean mismoArbitro =
+                    !Collections.disjoint(
+                            candidato.obtenerArbitros(),
+                            otro.obtenerArbitros()
+                    );
+
+            if (mismoClub || mismoEstadio || mismoArbitro) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public void reprogramarPartido(
+            Partido partido,
+            LocalDateTime nuevaFecha) {
+
+        if (estado == EstadoTorneo.FINALIZADO) {
+            throw new IllegalStateException(
+                    "El torneo ya finalizo"
+            );
+        }
+
+        if (!partidos.contains(partido)) {
+            throw new IllegalArgumentException(
+                    "El partido no pertenece al torneo"
+            );
+        }
+
+        if (nuevaFecha == null
+                || nuevaFecha.toLocalDate().isBefore(fechaInicio)
+                || nuevaFecha.toLocalDate().isAfter(fechaFin)) {
+
+            throw new IllegalArgumentException(
+                    "Fecha fuera del torneo"
+            );
+        }
+
+        if (existeSuperposicion(partido, nuevaFecha)) {
+            throw new IllegalArgumentException(
+                    "Existe una superposicion de partidos"
+            );
+        }
+
+        partido.reprogramar(nuevaFecha);
     }
 }

@@ -159,4 +159,61 @@ public class Partido {
     public Estadio getEstadio() {
         return estadio;
     }
+
+    public Arbitro getArbitroPrincipal() {
+        return arbitroPrincipal;
+    }
+
+    public Arbitro getArbitroAsistente1() {
+        return arbitroAsistente1;
+    }
+
+    public Arbitro getArbitroAsistente2() {
+        return arbitroAsistente2;
+    }
+
+    public List<Arbitro> obtenerArbitros() {
+        return List.of(
+                arbitroPrincipal,
+                arbitroAsistente1,
+                arbitroAsistente2
+        );
+    }
+
+    public void reprogramar(LocalDateTime nuevaFecha) {
+
+        if (estado != EstadoPartido.PROGRAMADO) {
+            throw new IllegalStateException(
+                    "El partido no se puede reprogramar"
+            );
+        }
+
+        if (nuevaFecha == null) {
+            throw new IllegalArgumentException(
+                    "Fecha invalida"
+            );
+        }
+
+        this.fechaHora = nuevaFecha;
+    }
+
+    @Override
+    public String toString() {
+        return clubLocal.getNombre() + " vs "
+                + clubVisitante.getNombre();
+    }
+
+    public void suspenderPartido() {
+
+        if (estado != EstadoPartido.EN_CURSO) {
+
+            throw new IllegalStateException(
+                    "No se puede suspender el partido"
+            );
+        }
+
+        estado = EstadoPartido.SUSPENDIDO;
+    }
+
+
 }

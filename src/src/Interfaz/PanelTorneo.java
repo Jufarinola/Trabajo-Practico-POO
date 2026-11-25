@@ -1,76 +1,73 @@
 package Interfaz;
 
+import Club.Club;
+import Torneo.Torneo;
+import Estadisticas.GeneradorEstadisticas;
+
 import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.io.*;
-import java.util.ArrayList;
+import java.util.Map;
 
 public class PanelTorneo extends JPanel {
 
-    public PanelTorneo() {
+    private Torneo torneo;
+    private DefaultTableModel modelo;
+
+    public PanelTorneo(Torneo torneo) {
+
+        this.torneo = torneo;
 
         setLayout(new BorderLayout());
-        setBackground(new Color(10, 33, 60));
 
-        //Columna der la tabla
-        String[] columnas = {"Club", "Pts"};
+        String[] columnas = {
+                "Posicion", "Club", "Pts"
+        };
 
-        //Leer los datos del archivo
-        Object[][] datos = leerEstadisticas();
+        modelo = new DefaultTableModel(columnas, 0) {
 
-        // Creamos la tabla
-        JTable tablaTorneo = new JTable(datos,columnas);
+            @Override
+            public boolean isCellEditable(
+                    int fila, int columna) {
+                return false;
+            }
+        };
 
-        tablaTorneo.setFont(new Font("Arial", Font.PLAIN, 14));
-        tablaTorneo.setRowHeight(30);
-        tablaTorneo.setBackground(new Color(3, 0, 53));
-        tablaTorneo.setForeground(Color.WHITE);
-        tablaTorneo.setGridColor(Color.GRAY);
+        JTable tabla = new JTable(modelo);
 
-        // Color de encabezados
-        tablaTorneo.getTableHeader().setBackground(new Color(0, 120, 215));
-        tablaTorneo.getTableHeader().setForeground(Color.WHITE);
+        tabla.setRowHeight(30);
 
-        // Agregar barra de desplazamiento
-        JScrollPane scroll = new JScrollPane(tablaTorneo);
+        add(
+                new JScrollPane(tabla),
+                BorderLayout.CENTER
+        );
 
-        // Agregar tabla directamente a este panel
-        add(scroll, BorderLayout.CENTER);
+        actualizar();
     }
 
-    //Metodo para leer el archivo
-    private Object[][] leerEstadisticas() {
+    public void actualizar() {
 
-        ArrayList<Object[]> clubes = new ArrayList<>();
+        modelo.setRowCount(0);
 
-        try (BufferedReader lector = new BufferedReader(
-                new FileReader("clubes.txt"))) {
+        GeneradorEstadisticas generador =
+                new GeneradorEstadisticas();
 
-            String linea;
+        Map<Club, Integer> posiciones =
+                generador.obtenerTablaPosiciones(torneo);
 
-            while ((linea = lector.readLine()) != null) {
+        int posicion = 1;
 
-                String[] datos = linea.split(";");
+        for (Map.Entry<Club, Integer> entrada
+                : posiciones.entrySet()) {
 
-                if (datos.length == 2) {
+            modelo.addRow(new Object[] {
 
-                    String nombreClub = datos[0].trim();
-                    int puntos = Integer.parseInt(datos[1].trim());
+                    posicion++,
 
-                    clubes.add(new Object[]{
-                            nombreClub, puntos
-                    });
-                }
-            }
+                    entrada.getKey().getNombre(),
 
-        } catch (IOException | NumberFormatException e) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Error al leer clubes: " + e.getMessage()
-            );
+                    entrada.getValue()
+            });
         }
-
-        return clubes.toArray(new Object[0][]);
     }
 }
